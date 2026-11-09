@@ -51,16 +51,10 @@ def get_username(resp: str):
     logging.debug(f"username seperated from message: {username}\n")
     return(username)
 
-def get_ids() -> tuple[int,int]:
-    # gets user id for broadcaster and bot
+def get_broadcaster_id() -> tuple[int,int]:
     getbroadcaster_response = requests.get(f"https://api.twitch.tv/helix/users?login={config.channel}", headers={'Authorization':f"Bearer {token}", 'Client-Id':config.twitch_api_id})
-    getbroadcaster_responsejson = getbroadcaster_response.json()
-    broadcaster_id = getbroadcaster_responsejson["data"][0]["id"]
-    getbot_response = requests.get(f"https://api.twitch.tv/helix/users?login={config.bot_name}", headers={'Authorization':f"Bearer {token}", 'Client-Id':config.twitch_api_id})
-    getbot_responsejson = getbot_response.json()
-    bot_id = getbot_responsejson["data"][0]["id"]
-    logging.debug(f"broadcaster id = {broadcaster_id} bot id = {bot_id}")
-    return(broadcaster_id,bot_id)
+    broadcaster_id = (getbroadcaster_response.json())["data"][0]["id"]
+    return(broadcaster_id)
 
 def create_sock():
     global sock
@@ -87,7 +81,6 @@ def validate_token(token_to_validate:str = token, is_user_oath: bool = False):
         logging.debug("validated twitch api token and came back as valid")
 
     elif validate_token_response.status_code == 401:
-
         if not is_user_oath:
             logging.debug("validated twitch api token and came back as invalid")
 
@@ -111,20 +104,6 @@ def reconnect_sock(error_count: int):
 def handle_resp(response_raw: str) -> str:
         return(response_raw.splitlines())
 
-def log_messages(username: str,message: str):
-    if config.log_messages:
-        message_trimmed = message.split(":",1)[1]
-        with open ("config/chat_log.log", "a") as chat_file:
-            chat_file.write(f"{datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %X")}: {username}: {message_trimmed}\n")
-
-def create_chat_log():
-    if config.log_messages:
-        chat_log = "config/chat_log.log"
-        if not exists(chat_log):
-            with open (chat_log, "w") as chat_file:
-                chat_file.write("")
-
-        
 # twitch commands logic
 def timestamp(broadcaster_id: int, message_headers: str, username: str, message: str):
     logging.debug(f"triggered timestamp for {username}")
@@ -170,12 +149,10 @@ def clip(broadcaster_id: str, username: str, message_headers: str, hide_message:
         if check_mod_or_broadcaster(message_headers) or config.allow_viewer_clips:
             try:
                 clip_response = requests.post(url=f"https://api.twitch.tv/helix/clips?broadcaster_id={broadcaster_id}",headers={'Authorization':f"Bearer {config.oath_token}", 'Client-Id':config.twitch_api_id})
-                clip_json = clip_response.json()
-                clip_id = clip_json["data"][0]["id"]
-                print(clip_id)
+                clip_id = (clip_response.json())["data"][0]["id"]
                 if not hide_message:
                     sock.send(f"PRIVMSG #{config.channel} : @{username} lets hope they let us keep this one! https://twitch.tv/{config.channel}/clip/{clip_id} \n".encode('utf-8'))
-                logging.debug(f"attempted to make a clip trough the twitch api with response {str(clip_response.status_code)}")
+                logging.debug(f"attempted to make a clip trough the twitch api with response {str(clip_response.status_code)} and clip id {clip_id}")
             except Exception as e:
                 logging.debug(f"an exception occured whilst attempting to create a clip trough the twitch api: {e}")
                 sock.send(f"PRIVMSG #{config.channel} : unable to create a clip trough the api, check the logs for more details \n".encode('utf-8'))
@@ -236,11 +213,11 @@ def main():
 
     validate_token(config.oath_token,True)
 
-    broadcaster_id, bot_id = get_ids()
+    broadcaster_id = get_broadcaster_id()
 
     create_sock()
     connect_to_irc()
-
+    
     error_count = 0
 
     # main loop reading message
@@ -269,9 +246,6 @@ def main():
                     
                     elif resp == ':tmi.twitch.tv NOTICE * :Login unsuccessful':
                         raise RuntimeError("was unable to log in to twitch irc, this probably means your oath token is invalid")
-
-                    #if "tmi.twitch.tv CAP * ACK :twitch.tv/tags twitch.tv/commands" in resp:
-                    #    sock.send(f"PRIVMSG #{config.channel} : clipper ready to go! MrDestructoid  \n".encode('utf-8'))
 
                     elif (len(resp) > 0 and "PRIVMSG" in resp) and (not config.quiet):
                         message_headers, message = resp.split("PRIVMSG", 1)
