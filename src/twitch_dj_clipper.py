@@ -170,8 +170,11 @@ def clip(broadcaster_id: str, username: str, message_headers: str, hide_message:
         if check_mod_or_broadcaster(message_headers) or config.allow_viewer_clips:
             try:
                 clip_response = requests.post(url=f"https://api.twitch.tv/helix/clips?broadcaster_id={broadcaster_id}",headers={'Authorization':f"Bearer {config.oath_token}", 'Client-Id':config.twitch_api_id})
+                clip_json = clip_response.json()
+                clip_id = clip_json["data"][0]["id"]
+                print(clip_id)
                 if not hide_message:
-                    sock.send(f"PRIVMSG #{config.channel} : @{username} fingers crossed! hopefully they let us keep this one \n".encode('utf-8'))
+                    sock.send(f"PRIVMSG #{config.channel} : @{username} lets hope they let us keep this one! https://twitch.tv/{config.channel}/clip/{clip_id} \n".encode('utf-8'))
                 logging.debug(f"attempted to make a clip trough the twitch api with response {str(clip_response.status_code)}")
             except Exception as e:
                 logging.debug(f"an exception occured whilst attempting to create a clip trough the twitch api: {e}")
