@@ -168,7 +168,7 @@ def get_clip(username: str):
 
 def clip_help(username: str):
     logging.debug(f"triggered cliphelp for {username}")
-    sock.send(f"PRIVMSG #{config.channel} : @{username} !timestamp <optional clip title>, !rec <optional clip title> to save a clip timestamp with a title if your a moderator or broadcaster, !clip to create a 30 second clip trough the twitch api, !getclip to get the link to this bots github page, !stick to see how big your stick is \n".encode('utf-8'))
+    sock.send(f"PRIVMSG #{config.channel} : @{username} !timestamp <optional clip title>, !rec <optional clip title> to save a clip timestamp with a title if your a moderator or broadcaster, !clip to create a 30 second clip trough the twitch api, !hidelinks and !showlinks to toggle the links in the clip message, !getclip to get the link to this bots github page, !stick to see how big your stick is \n".encode('utf-8'))
 
 def stick(username: str):
     logging.debug(f"triggered clip for {username}")

@@ -10,6 +10,8 @@ after stream you run the clip generator and point it to your clips timestamp fil
 
 to get help on how to use the commands directly in your chat use ```!cliphelp``` ,to get a link to the github in your chat you can use ```!getclip``` or to use the build in easter egg command you can use ```!stick```
 
+if for some reason you need to disable links in the clip message you can use ```!hidelinks``` and ```!showlinks``` to toggle them
+
 most of these features can be turned on or off trough the config.
 
 # how to run:
