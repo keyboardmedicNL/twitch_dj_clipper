@@ -142,7 +142,7 @@ def timestamp(broadcaster_id: int, message_headers: str, username: str, message:
         if config.mods_make_normal_clips:
             clip(broadcaster_id, username, message_headers, config.mods_make_normal_clips)
 
-def clip(broadcaster_id: str, username: str, message_headers: str, hide_message: bool):
+def clip(broadcaster_id: str, username: str, message_headers: str, hide_message: bool, show_link: bool):
     is_live, _ = live_check(broadcaster_id, username)
     
     if is_live:
@@ -151,7 +151,10 @@ def clip(broadcaster_id: str, username: str, message_headers: str, hide_message:
                 clip_response = requests.post(url=f"https://api.twitch.tv/helix/clips?broadcaster_id={broadcaster_id}",headers={'Authorization':f"Bearer {config.oath_token}", 'Client-Id':config.twitch_api_id})
                 clip_id = (clip_response.json())["data"][0]["id"]
                 if not hide_message:
-                    sock.send(f"PRIVMSG #{config.channel} : @{username} lets hope they let us keep this one! https://twitch.tv/{config.channel}/clip/{clip_id} \n".encode('utf-8'))
+                    if show_link:
+                        sock.send(f"PRIVMSG #{config.channel} : @{username} lets hope they let us keep this one! https://twitch.tv/{config.channel}/clip/{clip_id} \n".encode('utf-8'))
+                    else:
+                        sock.send(f"PRIVMSG #{config.channel} : @{username} lets hope they let us keep this one! \n".encode('utf-8'))
                 logging.debug(f"attempted to make a clip trough the twitch api with response {str(clip_response.status_code)} and clip id {clip_id}")
             except Exception as e:
                 logging.debug(f"an exception occured whilst attempting to create a clip trough the twitch api: {e}")
@@ -202,6 +205,16 @@ def live_check(broadcaster_id: str, username: str) -> tuple[bool, dict]:
 
     return(is_live, get_stream_json)
 
+def disable_link_posting():
+    sock.send(f"PRIVMSG #{config.channel} : Disabling links in clip messages \n".encode('utf-8'))
+    logging.debug("Disabling links in clip messages")
+    return(False)
+
+def enable_link_posting():
+    sock.send(f"PRIVMSG #{config.channel} : Enabling links in clip messages \n".encode('utf-8'))
+    logging.debug("Enabling links in clip messages")
+    return(True)
+
 # main 
 def main():
 
@@ -220,6 +233,8 @@ def main():
     
     error_count = 0
 
+    show_link = True
+    
     # main loop reading message
     while True:
         if error_count == 3:
@@ -252,13 +267,13 @@ def main():
                         username = get_username(resp)
 
                         if (re.findall(r'!clip\s|!clip$', message)):
-                            clip(broadcaster_id, username, message_headers, False)
+                            clip(broadcaster_id, username, message_headers, False, show_link)
 
                         if (re.findall(r'!timestamp\s|!timestamp$|!rec\s|!rec$', message)):
                             if check_mod_or_broadcaster(message_headers):
                                 timestamp(broadcaster_id, message_headers, username, message)
                             else:
-                                clip(broadcaster_id, username, message_headers, False)
+                                clip(broadcaster_id, username, message_headers, False, show_link)
 
                         if "!getclip" in message:
                             get_clip(username)
@@ -268,6 +283,14 @@ def main():
 
                         if "!cliphelp" in message:
                             clip_help(username)
+
+                        if "!hidelinks" in message:
+                            show_link = disable_link_posting()
+                            print(f"show link = {show_link}")
+
+                        if "!showlinks" in message:
+                            show_link = enable_link_posting()
+                            print(f"show link = {show_link}")   
                             
         except socket.timeout:
             # logic to check if connection is still up or if a reconnect is needed
