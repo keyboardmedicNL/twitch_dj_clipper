@@ -105,7 +105,7 @@ def handle_resp(response_raw: str) -> str:
         return(response_raw.splitlines())
 
 # twitch commands logic
-def timestamp(broadcaster_id: int, message_headers: str, username: str, message: str):
+def timestamp(broadcaster_id: int, message_headers: str, username: str, message: str, show_link: bool):
     logging.debug(f"triggered timestamp for {username}")
     clip_title = "no_title"
     
@@ -140,7 +140,7 @@ def timestamp(broadcaster_id: int, message_headers: str, username: str, message:
         logging.debug(f"saved timestamp for clip {elapsed_time_formatted} with title {clip_title} for user {username} in file {clips_file}")
         
         if config.mods_make_normal_clips:
-            clip(broadcaster_id, username, message_headers, config.mods_make_normal_clips)
+            clip(broadcaster_id, username, message_headers, config.mods_make_normal_clips, show_link)
 
 def clip(broadcaster_id: str, username: str, message_headers: str, hide_message: bool, show_link: bool):
     is_live, _ = live_check(broadcaster_id, username)
@@ -271,7 +271,7 @@ def main():
 
                         if (re.findall(r'!timestamp\s|!timestamp$|!rec\s|!rec$', message)):
                             if check_mod_or_broadcaster(message_headers):
-                                timestamp(broadcaster_id, message_headers, username, message)
+                                timestamp(broadcaster_id, message_headers, username, message, show_link)
                             else:
                                 clip(broadcaster_id, username, message_headers, False, show_link)
 
